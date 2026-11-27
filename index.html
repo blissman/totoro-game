@@ -39,12 +39,20 @@ const THEMES=[
 const MS=[{s:5,d:.15,w:'square',v:.03},{s:0,d:.21,w:'square',v:.03},{s:-2,d:.18,w:'sawtooth',v:.02},{s:3,d:.19,w:'triangle',v:.06}];
 const ML=[76,0,79,81,79,0,76,72, 69,0,72,76,74,0,72,69, 65,0,69,72,74,76,74,72, 71,0,74,79,77,76,74,0];
 const MB=[48,0,55,0,48,0,55,0, 45,0,52,0,45,0,52,0, 41,0,48,0,41,0,48,0, 43,0,50,0,43,0,50,0];
-let mStep=0,mNext=0,NB,mInv=false,iStep=0;
+let mStep=0,mNext=0,NB,mInv=0,iStep=0,bStep=0;
+function kick(s){const o=AC.createOscillator(),q=AC.createGain();o.frequency.setValueAtTime(150,s);o.frequency.exponentialRampToValueAtTime(40,s+.12);q.gain.setValueAtTime(.12,s);q.gain.exponentialRampToValueAtTime(.001,s+.14);o.connect(q);q.connect(AC.destination);o.start(s);o.stop(s+.15)}
+/* original boss themes: bouncy bunny, slinky fox, stomping turkey, grand penguin */
+const BM=[
+{d:.13,w:'square',v:.03,ln:.09,L:[79,0,74,76,79,0,74,76, 76,0,72,76,79,0,76,72, 78,0,74,78,81,0,78,74, 78,81,86,0,83,79,74,0],B:[43,0,50,0,43,0,50,0, 48,0,55,0,48,0,55,0, 50,0,57,0,50,0,57,0, 50,0,57,0,43,0,50,0]},
+{d:.15,w:'triangle',v:.07,ln:.12,L:[69,0,72,0,76,0,75,76, 74,0,77,0,81,0,80,81, 76,0,80,0,83,0,82,83, 81,0,76,0,72,0,69,0],B:[45,0,45,0,0,45,0,0, 50,0,50,0,0,50,0,0, 52,0,52,0,0,52,0,0, 45,0,45,0,52,0,45,0]},
+{d:.15,w:'sawtooth',v:.025,ln:.2,k:1,L:[62,0,62,65,69,0,65,0, 67,0,67,70,74,0,70,0, 69,0,69,73,76,0,73,0, 74,0,72,0,69,0,62,0],B:[38,0,38,0,38,0,38,0, 43,0,43,0,43,0,43,0, 45,0,45,0,45,0,45,0, 38,0,38,0,38,0,38,0]},
+{d:.16,w:'triangle',v:.07,ln:.34,bl:1,L:[76,0,83,0,81,79,78,0, 72,0,79,0,84,0,83,79, 74,0,78,0,81,0,86,81, 83,0,80,0,76,0,0,0],B:[40,0,0,0,47,0,0,0, 48,0,0,0,55,0,0,0, 50,0,0,0,57,0,0,0, 47,0,0,0,40,0,0,0]}];
 /* original energetic invincibility tune (inspired by the sunny, bouncy feel of Ghibli scores, not a copy of any song) */
 const IL=[72,76,79,0,84,0,79,76, 71,74,79,0,83,0,79,74, 69,72,77,0,81,0,77,72, 74,79,83,0,84,0,0,0],IB=[48,0,55,0,52,0,55,0, 43,0,50,0,47,0,50,0, 41,0,48,0,45,0,48,0, 43,0,50,0,48,0,0,0];
 function jingle(s,v){if(!NB){NB=AC.createBuffer(1,AC.sampleRate*.05|0,AC.sampleRate);const d=NB.getChannelData(0);for(let j=0;j<d.length;j++)d[j]=Math.random()*2-1}const o=AC.createBufferSource(),f=AC.createBiquadFilter(),q=AC.createGain();o.buffer=NB;f.type='highpass';f.frequency.value=6500;q.gain.setValueAtTime(v,s);q.gain.exponentialRampToValueAtTime(.001,s+.06);o.connect(f);f.connect(q);q.connect(AC.destination);o.start(s)}
 function tone(n,s,d,w,v){const o=AC.createOscillator(),q=AC.createGain();o.type=w;o.frequency.value=440*Math.pow(2,(n-69)/12);q.gain.setValueAtTime(v,s);q.gain.exponentialRampToValueAtTime(.001,s+d);o.connect(q);q.connect(AC.destination);o.start(s);o.stop(s+d)}
-function music(){if(!AC||mute||st=='win'||st=='over')return;const M=MS[lv],iv=P.st>0&&st=='play';if(iv!=mInv){mInv=iv;mNext=AC.currentTime+.02}if(mNext<AC.currentTime-.5)mNext=AC.currentTime+.05;
+function music(){if(!AC||mute||st=='win'||st=='over')return;const M=MS[lv],iv=P.st>0&&st=='play',bq=E.find(e=>e.boss&&!e.dead),bo=!iv&&bq&&bq.x<cam+330&&st=='play',md=iv?1:bo?2:0;if(md!=mInv){mInv=md;mNext=AC.currentTime+.02;bStep=0}if(mNext<AC.currentTime-.5)mNext=AC.currentTime+.05;
+ if(bo){const B=BM[lv];while(mNext<AC.currentTime+.2){const i=bStep%32;if(B.L[i]){tone(B.L[i],mNext,B.ln,B.w,B.v);if(B.bl)tone(B.L[i]+12,mNext,.3,'sine',.025)}if(B.B[i])tone(B.B[i],mNext,B.d*1.8,'triangle',.07);if(B.k){if(i%4==0)kick(mNext);if(i%8==4)jingle(mNext,.08)}else if(B.bl||i&1)jingle(mNext,.03);mNext+=B.d;bStep++}return}
  if(iv){while(mNext<AC.currentTime+.2){const i=iStep%32;if(IL[i]){tone(IL[i],mNext,.22,'square',.03);tone(IL[i]+12,mNext,.28,'sine',.02)}if(IB[i])tone(IB[i],mNext,.2,'triangle',.07);if(i&1)jingle(mNext,.03);mNext+=.13;iStep++}return}
  while(mNext<AC.currentTime+.2){const i=mStep%32;if(ML[i]){tone(ML[i]+M.s,mNext,M.d*1.6,M.w,M.v);if(lv==3){tone(ML[i]+M.s+12,mNext,M.d*2.2,'sine',.04);tone(ML[i]+M.s+19,mNext,M.d*.8,'sine',.015)}}if(lv==3){jingle(mNext,i%4==0?.07:.035);if(i&1)jingle(mNext+M.d/2,.03)}if(MB[i])tone(MB[i]+M.s,mNext,M.d*1.8,'triangle',.07);mNext+=M.d;mStep++}}
 /* level generation */
@@ -91,7 +99,7 @@ function haz(water){const p=P;if(water){pt(p.x+5,p.y+8,14,'#9ad8f0',2.5);snd(400
  p.hp--;if(p.hp<=0){st='over';wait=70;return}p.x=p.sx;p.y=p.sy;p.vx=p.vy=0;p.inv=130}
 function ctl(p){
  const ax=inp.r-inp.l,sp=p.st>0?2.3:1.7;
- p.vx+=(ax*sp-p.vx)*(p.g?(lv==3?.065:.32):.18)*(p.kb>0?.25:1);if(!ax&&Math.abs(p.vx)<.05)p.vx=0;if(ax)p.f=ax;
+ p.vx+=(ax*sp-p.vx)*(p.g?(lv==3?(ax?.1:.022):.32):.18)*(p.kb>0?.25:1);if(!ax&&Math.abs(p.vx)<.05)p.vx=0;if(ax)p.f=ax;
  p.coy=p.g?7:p.coy-1;jb--;bb--;
  if(jb>0&&p.coy>0){p.vy=p.jt>0?-7:-5.7;p.coy=0;jb=0;p.g=0;snd(280,.15,'square',.04,300)}
  if(!inp.j&&p.vy<-2.2)p.vy=-2.2;
